@@ -1,0 +1,60 @@
+# 主配置文件
+project:
+  name: "MedicalImageClassification"
+  version: "1.0"
+  seed: 42
+
+# 数据配置
+data:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  train_dir: "data/processed/train"
+  test_dir: "data/processed/test"
+  splits_dir: "data/splits"
+  image_size: 224
+  batch_size: 16
+  num_workers: 4
+  val_split: 0.2
+  
+# 模型配置
+model:
+  backbone: "resnet18"  # resnet18, resnet34, efficientnet_b0, simple_cnn
+  pretrained: true
+  num_classes: 2
+  dropout_rate: 0.5
+  freeze_backbone: false  # 是否冻结主干网络
+
+# 训练配置
+training:
+  epochs: 50
+  learning_rate: 0.001
+  weight_decay: 1e-4
+  optimizer: "adam"  # adam, sgd
+  scheduler: "cosine"  # cosine, step, plateau
+  early_stopping_patience: 10
+  gradient_clip_norm: 1.0
+  
+# 损失函数配置
+loss:
+  type: "weighted_ce"  # ce, weighted_ce, focal
+  label_smoothing: 0.1
+  focal_alpha: 1.0
+  focal_gamma: 2.0
+
+# 评估配置
+evaluation:
+  metrics: ["accuracy", "precision", "recall", "f1", "auc"]
+  save_roc_curve: true
+  save_confusion_matrix: true
+  save_predictions: true
+
+# 日志配置
+logging:
+  level: "INFO"
+  save_dir: "experiments/runs"
+  tensorboard: true
+  
+# 设备配置
+device:
+  cuda: true
+  multi_gpu: false
