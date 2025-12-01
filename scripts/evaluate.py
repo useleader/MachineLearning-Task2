@@ -11,11 +11,11 @@ import json
 
 from utils.config import load_config
 from utils.logger import setup_logger
-from utils.reproducibility import set_seed
+# from utils.reproducibility import set_seed
 from datasets.medical_dataset import MedicalImageDataModule
 from datasets.transforms import MedicalImageTransforms
 from models.model_factory import ModelFactory
-from evaluation.evaluator import ModelEvaluator
+# from evaluation.evaluator import ModelEvaluator
 
 def main():
     parser = argparse.ArgumentParser(description='医学图像分类模型评估')
@@ -63,7 +63,7 @@ def main():
     logger.info(f"使用设备: {device}")
     
     # 设置随机种子
-    set_seed(config['project']['seed'])
+    # set_seed(config['project']['seed'])
     
     # 数据目录
     if args.data_dir:
@@ -104,62 +104,62 @@ def main():
     model = ModelFactory.load_model(args.checkpoint, config, device)
     model.eval()
     
-    # 创建评估器
-    evaluator = ModelEvaluator(config, save_dir=output_dir)
+    # # 创建评估器
+    # evaluator = ModelEvaluator(config, save_dir=output_dir)
     
-    # 执行评估
-    logger.info("开始评估...")
+    # # 执行评估
+    # logger.info("开始评估...")
     
-    if args.tta:
-        # TTA评估
-        results = evaluator.evaluate_with_tta(model, test_dataloader, device)
-    else:
-        # 标准评估
-        results = evaluator.evaluate(model, test_dataloader, device)
+    # if args.tta:
+    #     # TTA评估
+    #     results = evaluator.evaluate_with_tta(model, test_dataloader, device)
+    # else:
+    #     # 标准评估
+    #     results = evaluator.evaluate(model, test_dataloader, device)
     
-    # 保存详细结果
-    results_file = output_dir / 'evaluation_results.json'
-    with open(results_file, 'w') as f:
-        # 将numpy类型转换为Python原生类型以便JSON序列化
-        serializable_results = {}
-        for key, value in results.items():
-            if isinstance(value, np.ndarray):
-                serializable_results[key] = value.tolist()
-            elif isinstance(value, (np.int64, np.int32)):
-                serializable_results[key] = int(value)
-            elif isinstance(value, (np.float64, np.float32)):
-                serializable_results[key] = float(value)
-            else:
-                serializable_results[key] = value
+    # # 保存详细结果
+    # results_file = output_dir / 'evaluation_results.json'
+    # with open(results_file, 'w') as f:
+    #     # 将numpy类型转换为Python原生类型以便JSON序列化
+    #     serializable_results = {}
+    #     for key, value in results.items():
+    #         if isinstance(value, np.ndarray):
+    #             serializable_results[key] = value.tolist()
+    #         elif isinstance(value, (np.int64, np.int32)):
+    #             serializable_results[key] = int(value)
+    #         elif isinstance(value, (np.float64, np.float32)):
+    #             serializable_results[key] = float(value)
+    #         else:
+    #             serializable_results[key] = value
         
-        json.dump(serializable_results, f, indent=2)
+    #     json.dump(serializable_results, f, indent=2)
     
-    logger.info(f"详细结果已保存到: {results_file}")
+    # logger.info(f"详细结果已保存到: {results_file}")
     
-    # 打印主要指标
-    logger.info("=" * 50)
-    logger.info("评估结果")
-    logger.info("=" * 50)
+    # # 打印主要指标
+    # logger.info("=" * 50)
+    # logger.info("评估结果")
+    # logger.info("=" * 50)
     
-    main_metrics = ['accuracy', 'precision', 'recall', 'f1', 'auc']
-    for metric in main_metrics:
-        if metric in results:
-            logger.info(f"{metric.upper()}: {results[metric]:.4f}")
+    # main_metrics = ['accuracy', 'precision', 'recall', 'f1', 'auc']
+    # for metric in main_metrics:
+    #     if metric in results:
+    #         logger.info(f"{metric.upper()}: {results[metric]:.4f}")
     
-    if 'confusion_matrix' in results:
-        logger.info("\n混淆矩阵:")
-        cm = results['confusion_matrix']
-        logger.info(f"TN: {cm[0][0]:4d}  FP: {cm[0][1]:4d}")
-        logger.info(f"FN: {cm[1][0]:4d}  TP: {cm[1][1]:4d}")
+    # if 'confusion_matrix' in results:
+    #     logger.info("\n混淆矩阵:")
+    #     cm = results['confusion_matrix']
+    #     logger.info(f"TN: {cm[0][0]:4d}  FP: {cm[0][1]:4d}")
+    #     logger.info(f"FN: {cm[1][0]:4d}  TP: {cm[1][1]:4d}")
     
-    if 'classification_report' in results:
-        logger.info("\n分类报告:")
-        logger.info(results['classification_report'])
+    # if 'classification_report' in results:
+    #     logger.info("\n分类报告:")
+    #     logger.info(results['classification_report'])
     
-    logger.info("=" * 50)
-    logger.info("评估完成！")
-    logger.info(f"所有结果已保存到: {output_dir}")
-    logger.info("=" * 50)
+    # logger.info("=" * 50)
+    # logger.info("评估完成！")
+    # logger.info(f"所有结果已保存到: {output_dir}")
+    # logger.info("=" * 50)
 
 if __name__ == "__main__":
     main()

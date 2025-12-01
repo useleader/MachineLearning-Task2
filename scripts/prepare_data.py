@@ -17,6 +17,10 @@ def prepare_data(config):
         config: 配置字典
     """
     logger = logging.getLogger(__name__)
+    # 当通过 main.py 调用时，本模块的 logger 可能尚未配置 handler，这里做一次兜底配置
+    if not logger.handlers:
+        level = config.get('logging', {}).get('level', 'INFO') if isinstance(config, dict) else 'INFO'
+        setup_logger(__name__, level=level)
     
     logger.info("开始数据准备")
     
@@ -32,15 +36,19 @@ def prepare_data(config):
     
     # 步骤1: 解压数据文件（如果有zip文件）
     logger.info("步骤1: 检查并解压数据文件")
-    zip_files = list(raw_dir.glob('*.zip'))
-    if zip_files:
-        logger.info(f"找到 {len(zip_files)} 个ZIP文件")
-        extract_zip_files(zip_files, raw_dir / 'extracted')
-        source_dir = raw_dir / 'extracted'
+    train_zip_files = list(raw_dir.glob('2-MedImage-TrainSet.zip'))
+    if train_zip_files:
+        logger.info(f"找到 {len(train_zip_files)} 个ZIP文件")
+        extract_zip_files(train_zip_files, train_dir)
     else:
         logger.info("未找到ZIP文件，直接使用原始目录")
-        source_dir = raw_dir
-    
+    test_zip_files = list(raw_dir.glob('2-MedImage-TestSet.zip'))
+    if test_zip_files:
+        logger.info(f"找到 {len(test_zip_files)} 个ZIP文件")
+        extract_zip_files(test_zip_files, test_dir)
+    else:
+        logger.info("未找到ZIP文件，直接使用原始目录")
+        
     # 步骤2: 整理图像文件结构
     logger.info("步骤2: 整理图像文件结构")
     
@@ -49,13 +57,13 @@ def prepare_data(config):
         # 查找图像文件
         image_files = []
         for ext in ['*.jpg', '*.jpeg', '*.png']:
-            image_files.extend(source_dir.rglob(ext))
+            image_files.extend(train_dir.rglob(ext))
         
         if not image_files:
-            logger.warning("未找到图像文件，请检查数据目录")
+            logger.warning("未找到训练图像文件，请检查数据目录")
             return
         
-        logger.info(f"找到 {len(image_files)} 个图像文件")
+        logger.info(f"找到 {len(image_files)} 个训练图像文件")
         
         # 复制并重命名文件
         normal_count = 0
@@ -65,12 +73,12 @@ def prepare_data(config):
             filename = img_file.name.lower()
             
             # 根据文件名或路径判断类别
-            if any(keyword in filename for keyword in ['normal', 'healthy', '正常']):
+            if any(keyword in filename for keyword in ['normal']):
                 normal_count += 1
                 new_name = f"normal_{normal_count:03d}{img_file.suffix}"
                 shutil.copy2(img_file, train_dir / new_name)
                 
-            elif any(keyword in filename for keyword in ['disease', 'abnormal', 'pathology', '疾病', '异常']):
+            elif any(keyword in filename for keyword in ['disease']):
                 disease_count += 1
                 new_name = f"disease_{disease_count:03d}{img_file.suffix}"
                 shutil.copy2(img_file, train_dir / new_name)
@@ -78,76 +86,74 @@ def prepare_data(config):
             else:
                 logger.warning(f"无法确定类别的文件: {filename}")
         
-        logger.info(f"整理完成: 正常图像 {normal_count} 张, 患病图像 {disease_count} 张")
+        logger.info(f"训练整理完成: 正常图像 {normal_count} 张, 患病图像 {disease_count} 张")
     else:
-        logger.info("数据已整理，跳过此步骤")
+        logger.info("训练数据已整理，跳过此步骤")
     
+    if not (test_dir / 'normal_001.jpg').exists() and not (test_dir / 'disease_001.jpg').exists():
+        # 查找图像文件
+        image_files = []
+        for ext in ['*.jpg', '*.jpeg', '*.png']:
+            image_files.extend(test_dir.rglob(ext))
+        
+        if not image_files:
+            logger.warning("未找到测试图像文件，请检查数据目录")
+            return
+        
+        logger.info(f"找到 {len(image_files)} 个测试图像文件")
+        
+        # 复制并重命名文件
+        normal_count = 0
+        disease_count = 0
+        
+        for img_file in image_files:
+            filename = img_file.name.lower()
+            
+            # 根据文件名或路径判断类别
+            if any(keyword in filename for keyword in ['normal']):
+                normal_count += 1
+                new_name = f"normal_{normal_count:03d}{img_file.suffix}"
+                shutil.copy2(img_file, test_dir / new_name)
+                
+            elif any(keyword in filename for keyword in ['disease']):
+                disease_count += 1
+                new_name = f"disease_{disease_count:03d}{img_file.suffix}"
+                shutil.copy2(img_file, test_dir / new_name)
+                
+            else:
+                logger.warning(f"无法确定类别的文件: {filename}")
+        
+        logger.info(f"测试数据整理完成: 正常图像 {normal_count} 张, 患病图像 {disease_count} 张")
+    else:
+        logger.info("测试数据已整理，跳过此步骤")
+        
+
     # 步骤3: 分析图像属性
     logger.info("步骤3: 分析图像属性")
-    stats = analyze_image_properties(train_dir)
+    stats_train = analyze_image_properties(train_dir)
     
-    if stats:
-        logger.info("图像属性分析完成")
+    if stats_train:
+        logger.info("训练图像属性分析完成")
         
         # 保存统计信息
         import json
-        stats_file = processed_dir / 'image_stats.json'
+        stats_file = processed_dir / 'image_stats_train.json'
         with open(stats_file, 'w') as f:
-            json.dump(stats, f, indent=2)
-        logger.info(f"统计信息已保存到: {stats_file}")
+            json.dump(stats_train, f, indent=2)
+        logger.info(f"训练统计信息已保存到: {stats_file}")
+        
+    stats_test = analyze_image_properties(test_dir)
     
-    # 步骤4: 创建数据集划分
-    logger.info("步骤4: 创建数据集划分")
+    if stats_test:
+        logger.info("测试图像属性分析完成")
+        
+        # 保存统计信息
+        import json
+        stats_file = processed_dir / 'image_stats_test.json'
+        with open(stats_file, 'w') as f:
+            json.dump(stats_test, f, indent=2)
+        logger.info(f"测试统计信息已保存到: {stats_file}")
     
-    val_split = config['data'].get('val_split', 0.2)
-    splits_info = create_data_splits(
-        data_dir=train_dir,
-        splits_dir=splits_dir,
-        val_split=val_split,
-        random_state=config['project']['seed']
-    )
-    
-    # 步骤5: 根据划分创建训练和验证集目录
-    logger.info("步骤5: 创建训练和验证集目录")
-    
-    train_split_dir = processed_dir / 'train'
-    val_split_dir = processed_dir / 'val'
-    
-    train_split_dir.mkdir(exist_ok=True)
-    val_split_dir.mkdir(exist_ok=True)
-    
-    # 复制训练集文件
-    if 'train' in splits_info and splits_info['train']['files']:
-        for filename in splits_info['train']['files']:
-            src = train_dir / filename
-            dst = train_split_dir / filename
-            if src.exists():
-                shutil.copy2(src, dst)
-        logger.info(f"训练集: {len(splits_info['train']['files'])} 个文件")
-    
-    # 复制验证集文件
-    if 'val' in splits_info and splits_info['val']['files']:
-        for filename in splits_info['val']['files']:
-            src = train_dir / filename
-            dst = val_split_dir / filename
-            if src.exists():
-                shutil.copy2(src, dst)
-        logger.info(f"验证集: {len(splits_info['val']['files'])} 个文件")
-    
-    # 步骤6: 检查测试集
-    logger.info("步骤6: 检查测试集")
-    
-    test_files = list(test_dir.glob('*.jpg')) + list(test_dir.glob('*.png'))
-    if test_files:
-        logger.info(f"测试集: {len(test_files)} 个文件")
-        # 分析测试集
-        test_stats = analyze_image_properties(test_dir)
-        if test_stats:
-            test_stats_file = processed_dir / 'test_stats.json'
-            with open(test_stats_file, 'w') as f:
-                json.dump(test_stats, f, indent=2)
-    else:
-        logger.info("未找到测试集文件")
     
     logger.info("=" * 50)
     logger.info("数据准备完成！")

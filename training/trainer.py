@@ -12,7 +12,7 @@ import logging
 
 from training.optimizers import OptimizerFactory, SchedulerFactory, EarlyStopping, GradualUnfreezing
 from training.losses import create_loss_function
-from evaluation.metrics import MetricsCalculator
+# from scripts.evaluate import MetricsCalculator
 from utils.visualization import Visualizer
 
 logger = logging.getLogger(__name__)
@@ -62,7 +62,7 @@ class MedicalImageTrainer:
         self.visualizer = Visualizer(save_dir=self.visualization_dir)
         
         # 评估器
-        self.metrics_calculator = MetricsCalculator()
+        # self.metrics_calculator = MetricsCalculator()
         
         logger.info(f"创建训练器: {experiment_name}")
         logger.info(f"实验目录: {self.experiment_dir}")

@@ -11,7 +11,7 @@
             "request": "launch",
             "program": "main.py",
             "console": "integratedTerminal",
-            "args": "command"
+            "args": "prepare"
         }
     ]
 }

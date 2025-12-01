@@ -10,7 +10,7 @@ from PIL import Image
 import logging
 from sklearn.model_selection import train_test_split
 import json
-
+from utils.logger import setup_logger
 logger = logging.getLogger(__name__)
 
 def extract_zip_files(zip_paths, extract_dir):
@@ -21,7 +21,10 @@ def extract_zip_files(zip_paths, extract_dir):
         zip_paths: zip文件路径列表或单个路径
         extract_dir: 解压目录
     """
-    if isinstance(zip_paths, (str, Path)):
+    if not logger.handlers:
+        setup_logger(__name__, level='INFO')
+    
+    if isinstance(zip_paths, (str, Path)):  # 如果是str或Path的实例
         zip_paths = [zip_paths]
     
     extract_dir = Path(extract_dir)
